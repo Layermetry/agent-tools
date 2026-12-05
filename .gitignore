@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tgz
+.DS_Store
+# Downloaded data. None of it is committed, so nothing anyone installs from this
+# repository carries a copy of the docs or the SDK types:
+# - the published SDK types, written when the hosted server's image is built and
+#   when the tests run (packages/mcp/scripts/fetch-sdk-types.mjs);
+# - the docs files the tests serve through a fake fetch (scripts/ensure-test-data.mjs).
+packages/mcp/generated/
+packages/mcp/.test-docs/

@@ -1,0 +1,7 @@
+# Builds the image in Google Cloud Build and stores it in Artifact Registry.
+# Called by deploy/deploy-cloud-run.sh; _IMAGE is set there.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'deploy/Dockerfile', '-t', '${_IMAGE}', '.']
+images:
+  - '${_IMAGE}'

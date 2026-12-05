@@ -1,0 +1,21 @@
+{
+  "name": "layermetry",
+  "owner": {
+    "name": "Layermetry",
+    "email": "hello@layermetry.com"
+  },
+  "metadata": {
+    "description": "Layermetry tools for AI coding assistants: add the Layermetry image or video editor to an app with exact, stack-specific steps.",
+    "version": "0.2.0"
+  },
+  "plugins": [
+    {
+      "name": "media-editor",
+      "source": "./plugins/media-editor",
+      "description": "Connects your coding assistant to the hosted Layermetry docs server (https://mcp.layermetry.com/mcp), so it can add the Layermetry image or video editor to your app with the right code for your framework.",
+      "version": "0.2.0",
+      "category": "development",
+      "keywords": ["layermetry", "image-editor", "video-editor", "mcp"]
+    }
+  ]
+}

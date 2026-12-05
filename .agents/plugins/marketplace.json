@@ -1,0 +1,20 @@
+{
+  "name": "layermetry",
+  "interface": {
+    "displayName": "Layermetry"
+  },
+  "plugins": [
+    {
+      "name": "media-editor",
+      "source": {
+        "source": "local",
+        "path": "./plugins/media-editor"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

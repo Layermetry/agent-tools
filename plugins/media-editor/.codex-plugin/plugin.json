@@ -1,0 +1,35 @@
+{
+  "name": "media-editor",
+  "version": "0.2.0",
+  "description": "Connects Codex to the hosted Layermetry docs server, so it can add the Layermetry image or video editor to your app with the right code for your framework.",
+  "author": {
+    "name": "Layermetry",
+    "email": "hello@layermetry.com",
+    "url": "https://layermetry.com"
+  },
+  "homepage": "https://layermetry.com/docs",
+  "repository": "https://github.com/layermetry/agent-tools/tree/main/plugins/media-editor",
+  "license": "MIT",
+  "keywords": ["layermetry", "image-editor", "video-editor", "mcp"],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Layermetry media editor",
+    "shortDescription": "Add the Layermetry image or video editor to your app",
+    "longDescription": "Gives Codex the exact setup steps, mount code, feature guides and published TypeScript types for adding the Layermetry image editor or video editor to a web app: React, Next.js, Vue, Svelte, Angular, plain JavaScript, Rails, Laravel, Blazor and Electron. The answers come from the hosted Layermetry docs server at mcp.layermetry.com, which reads the current Layermetry docs. No account or login is needed.",
+    "developerName": "Layermetry",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "MCP"],
+    "websiteURL": "https://layermetry.com/",
+    "privacyPolicyURL": "https://layermetry.com/legal/privacy",
+    "termsOfServiceURL": "https://layermetry.com/legal/terms",
+    "defaultPrompt": [
+      "Add the Layermetry video editor to this app",
+      "Add the Layermetry image editor to this app",
+      "Add brand colours to the Layermetry editor in this app"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": [],
+    "brandColor": "#111111"
+  }
+}

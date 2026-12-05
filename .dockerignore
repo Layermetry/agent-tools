@@ -1,0 +1,11 @@
+# Only the workspace files the image needs are sent to the Docker build.
+**/node_modules
+**/dist
+**/.test-docs
+**/generated
+**/*.tgz
+.git
+.claude-plugin
+.agents
+.cursor-plugin
+plugins

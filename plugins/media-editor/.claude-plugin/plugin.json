@@ -1,0 +1,27 @@
+{
+  "name": "media-editor",
+  "version": "0.2.0",
+  "description": "Connects your coding assistant to the hosted Layermetry docs server, so it can add the Layermetry image or video editor to your app with the right code for your framework.",
+  "author": {
+    "name": "Layermetry",
+    "email": "hello@layermetry.com",
+    "url": "https://layermetry.com"
+  },
+  "homepage": "https://layermetry.com/docs",
+  "privacyPolicyUrl": "https://layermetry.com/legal/privacy",
+  "repository": "https://github.com/layermetry/agent-tools",
+  "license": "MIT",
+  "keywords": [
+    "layermetry",
+    "image-editor",
+    "video-editor",
+    "mcp"
+  ],
+  "icon": "./assets/icon.png",
+  "mcpServers": "./.mcp.json",
+  "network": {
+    "hosts": [
+      "mcp.layermetry.com"
+    ]
+  }
+}

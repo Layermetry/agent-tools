@@ -1,0 +1,17 @@
+{
+  "name": "layermetry-agent-tools",
+  "private": true,
+  "description": "Tools that let AI coding assistants add the Layermetry image and video editors to an app.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace @layermetry/mcp",
+    "test": "npm test --workspace @layermetry/mcp",
+    "typecheck": "npm run typecheck --workspace @layermetry/mcp",
+    "test:refresh": "npm run test:refresh --workspace @layermetry/mcp"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

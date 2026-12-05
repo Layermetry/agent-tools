@@ -1,0 +1,65 @@
+{
+  "name": "@layermetry/mcp",
+  "version": "0.2.0",
+  "private": true,
+  "description": "MCP server that gives AI coding assistants exact, stack-specific steps to add the Layermetry image or video editor to an app.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "layermetry",
+    "image-editor",
+    "video-editor",
+    "claude-code",
+    "codex"
+  ],
+  "homepage": "https://layermetry.com/docs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/layermetry/agent-tools.git",
+    "directory": "packages/mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/layermetry/agent-tools/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "layermetry-mcp": "dist/bin.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/bin.js",
+    "types": "node scripts/fetch-sdk-types.mjs",
+    "test": "vitest run",
+    "test:refresh": "node scripts/ensure-test-data.mjs --refresh && vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build && node scripts/ensure-test-data.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "^20.19.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "media-editor",
+  "version": "0.2.0",
+  "description": "Connects Cursor to the hosted Layermetry docs server, so it can add the Layermetry image or video editor to your app with the right code for your framework.",
+  "author": {
+    "name": "Layermetry",
+    "email": "hello@layermetry.com"
+  },
+  "homepage": "https://layermetry.com/docs",
+  "repository": "https://github.com/layermetry/agent-tools",
+  "license": "MIT",
+  "keywords": ["layermetry", "image-editor", "video-editor", "mcp"],
+  "logo": "./assets/icon.png",
+  "mcpServers": "./mcp.json"
+}

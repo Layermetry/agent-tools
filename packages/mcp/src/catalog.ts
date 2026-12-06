@@ -621,7 +621,7 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
   upgrade: {
     id: 'upgrade',
     title: 'Upgrade from 1.3 to 1.4',
-    summary: 'Applies when SDK 1.4.0 is published. Use this preview of the 1.4.0 changelog to plan the upgrade.',
+    summary: 'SDK 1.4.0 is published. Use this summary of the 1.4.0 changelog to plan the upgrade from 1.3.',
     editors: ['image', 'video'],
     frameworkSections: [],
     pages: [],
@@ -631,6 +631,9 @@ export const FEATURE_INFO: Record<Feature, FeatureInfo> = {
       'Video tries WebGL2 painting first and falls back to the 2D canvas when graphics acceleration is unavailable. gpuRendering can turn off GPU painting, ui.preview selects the preview path, and onPreviewFallback reports when the preview falls back.',
       'Video WebView hosts can set downloadOnExport={false} and receive the file with onExport. keepScreenAwakeDuringExport controls the screen wake lock, and onExportWakeLock reports its state.',
       'For video effects, depthMapService supplies the depth map used for photo parallax. onMaskedEdit is the host callback for an AI edit from a marked area.',
+      'Video preview sound in Safari and every iPhone browser: clips without sound settings play the video element\'s own sound; clips with sound settings (clip level, fades, effects, normalisation, or a master level other than 100 %) are decoded and timed to the picture. Clips longer than 10 minutes, more than 10 minutes of decoded sound, and formats Safari cannot decode (for example AC-3) show a notice and play without their settings in the preview; the export still applies them. Other browsers are unchanged.',
+      'Behaviour change in every browser: Unmute now returns to the master volume the person set, instead of always 200 %. A sound clip added with audioAddFromUrl now keeps its level and fade.',
+      'Known 1.4.0 preview issues in Safari and iPhone, from the changelog: about the first 80 ms of decoded sound is not heard after Play, resume or seek; a change or selection during playback freezes picture and sound for about 0.2 to 0.6 s. Exports are not affected.',
       'After installing the published update, check preview and export on the browsers you support, mobile layout, Save & Exit, and any 2D fallbacks you rely on. The reference pages may lag these additions.',
     ],
   },

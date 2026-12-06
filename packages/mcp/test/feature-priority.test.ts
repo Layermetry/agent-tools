@@ -40,7 +40,7 @@ describe('coverage guides', () => {
     ['editor-settings', 'video', ['Customization Studio', 'onPreferenceChange', 'defaultTemplate', 'defaultVideo']],
     ['launch-checklist', 'image', ['HTTPS', 'onClose', 'onSaveTemplate', "img-src 'self' data: blob:", "media-src 'self' data: blob:", 'fonts.gstatic.com']],
     ['ai-assistant', 'video', ['POST {mediaApiUrl}/video-editor-chat', 'licence key', 'runChatTurn', 'not documented publicly yet']],
-    ['upgrade', 'video', ['Applies when SDK 1.4.0 is published', 'gpuRendering', 'ui.preview', 'onPreviewFallback', 'downloadOnExport', 'keepScreenAwakeDuringExport', 'depthMapService', 'onMaskedEdit']],
+    ['upgrade', 'video', ['SDK 1.4.0 is published', 'audioAddFromUrl', 'gpuRendering', 'ui.preview', 'onPreviewFallback', 'downloadOnExport', 'keepScreenAwakeDuringExport', 'depthMapService', 'onMaskedEdit']],
   ] as const;
 
   it.each(cases)('%s / %s gives the developer the relevant details', async (feature, editor, expected) => {

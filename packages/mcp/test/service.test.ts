@@ -167,7 +167,7 @@ describe('a real port', () => {
     const client = new Client({ name: 'port', version: '1' }, { versionNegotiation: { mode: { pin: '2026-07-28' } } });
     await client.connect(new StreamableHTTPClientTransport(new URL(`http://localhost:${port}/mcp`)));
     const text = textOf(await client.callTool({ name: 'get_setup_guide', arguments: { framework: 'svelte', editor: 'image' } }));
-    expect(text).toContain('npm install @layermetry/image-editor');
+    expect(text).toContain('npm install @layermetry/media-editor');
     await client.close();
   });
 });

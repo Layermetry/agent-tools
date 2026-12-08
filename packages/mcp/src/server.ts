@@ -11,8 +11,10 @@ import { McpServer, completable } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import {
   ADDONS,
+  DEFAULT_PACKAGE,
   EDITORS,
   EDITOR_PACKAGES,
+  PACKAGE_NAMES,
   FEATURES,
   FEATURE_INFO,
   FRAMEWORKS,
@@ -157,6 +159,10 @@ const editorChoiceSchema = z
 
 const DOCS_EDITORS = ['image', 'video'] as const;
 
+const packageSchema = z.enum(PACKAGE_NAMES, {
+  error: () => `package must be one of: ${PACKAGE_NAMES.join(', ')}.`,
+});
+
 const docsEditorSchema = z
   .enum(DOCS_EDITORS, { error: () => 'editor must be "image" or "video".' })
   .describe('The editor the feature is for.');
@@ -184,13 +190,21 @@ export function listOptionsText(types = new TypesStore()): string {
   }
   out.push('');
   out.push('## Editor packages (install exactly one)', '');
-  for (const choice of EDITORS) {
+  const all = EDITOR_PACKAGES.both;
+  out.push(
+    `- Default: \`npm install ${DEFAULT_PACKAGE}\`, with both editors. It is the package of the docs, the quickstarts and the starters. React: ${all.components.join(', ')} from ${all.reactImport}. Other frameworks: ${all.tags.map((t) => `<${t}>`).join(', ')}, or ${all.mountFunctions.join(', ')}.`,
+  );
+  for (const choice of ['video', 'image'] as const) {
     const pkg = EDITOR_PACKAGES[choice];
     out.push(
-      `- editor "${choice}": \`npm install ${pkg.name}\`. React: ${pkg.components.join(', ')} from ${pkg.reactImport}. Other frameworks: ${pkg.tags.map((t) => `<${t}>`).join(', ')}, or ${pkg.mountFunctions.join(', ')}.`,
+      `- Only the ${choice} editor, a smaller download: \`npm install ${pkg.name}\`. React: ${pkg.components.join(', ')} from ${pkg.reactImport}. Other frameworks: ${pkg.tags.map((t) => `<${t}>`).join(', ')}, or ${pkg.mountFunctions.join(', ')}.`,
     );
   }
-  out.push('', 'They register the same tag names, so two of them in one app conflict.', '');
+  out.push(
+    '',
+    'If package.json already lists one of them, keep it and pass it to get_setup_guide as `package`. They register the same tag names, so two of them in one app conflict.',
+    '',
+  );
   out.push('## Add-ons', '');
   for (const addon of ADDONS) out.push(`- ${addon.name} (${addon.editors.join(' and ')} editor): ${addon.summary} Docs: ${addon.docs}`);
   out.push('', '## Starters (each creates a new app)', '');
@@ -244,11 +258,20 @@ export function createLayermetryMcpServer(options: LayermetryMcpOptions = {}): M
     {
       title: 'Get started with one framework',
       description: 'Get step-by-step setup code for adding the editor to one framework. It covers the package, licence, mount and cleanup.',
-      inputSchema: z.object({ framework: frameworkSchema, editor: editorChoiceSchema }),
+      inputSchema: z.object({
+        framework: frameworkSchema,
+        editor: editorChoiceSchema,
+        package: packageSchema
+          .optional()
+          .describe(
+            `The editor package. Default: ${DEFAULT_PACKAGE}, which holds both editors. Pass the package that package.json already lists, or @layermetry/video-editor or @layermetry/image-editor for a smaller app that needs only that editor.`,
+          ),
+      }),
       annotations: ANNOTATIONS,
     },
-    guarded('get_setup_guide', async ({ framework, editor }) => {
-      const guide = await buildSetupGuide(docs, framework as Framework, editor as EditorChoice);
+    guarded('get_setup_guide', async ({ framework, editor, package: packageName }) => {
+      const guide = await buildSetupGuide(docs, framework as Framework, editor as EditorChoice, packageName);
+      if (guide.refused) return text(guide.text, true);
       return text(`${guide.text}\n\n${docs.sourceLine()}`);
     }),
   );
@@ -262,10 +285,9 @@ export function createLayermetryMcpServer(options: LayermetryMcpOptions = {}): M
         feature: z.enum(FEATURES, { error: () => `feature must be one of: ${FEATURES.join(', ')}.` }).describe('The feature.'),
         editor: docsEditorSchema,
         framework: frameworkSchema.optional().describe('The app\'s framework, for code written for it. Leave out for the general (React) version.'),
-        package: z
-          .enum(['@layermetry/image-editor', '@layermetry/video-editor', '@layermetry/media-editor'])
+        package: packageSchema
           .optional()
-          .describe('The editor package the app already uses. Default: the package for this editor alone. Pass @layermetry/media-editor if the app has both editors.'),
+          .describe(`The editor package the app already uses. Default: ${DEFAULT_PACKAGE}.`),
       }),
       annotations: ANNOTATIONS,
     },

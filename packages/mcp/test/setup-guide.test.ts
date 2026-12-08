@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EDITORS, EDITOR_PACKAGES, FRAMEWORKS, FRAMEWORK_INFO } from '../src/catalog.js';
+import { DEFAULT_PACKAGE, EDITORS, EDITOR_PACKAGES, FRAMEWORKS, FRAMEWORK_INFO, VITE_FRAMEWORKS, editorPackage } from '../src/catalog.js';
 import { DocsStore } from '../src/docs-store.js';
 import { codeBlocks } from '../src/markdown.js';
 import { buildSetupGuide } from '../src/setup-guide.js';
@@ -14,9 +14,10 @@ describe('get_setup_guide content, for every framework and editor', () => {
       it(`${framework} + ${editor}`, async () => {
         const guide = await buildSetupGuide(store, framework, editor);
         const text = guide.text;
-        const pkg = EDITOR_PACKAGES[editor];
+        const pkg = editorPackage(editor)!;
 
-        // The chosen package, and every numbered step.
+        // The default package (both editors), and every numbered step.
+        expect(pkg.name).toBe(DEFAULT_PACKAGE);
         expect(text).toContain(`npm install ${pkg.name}`);
         for (const step of ['## 1.', '## 2.', '## 3. Licence key', '## 4. Mount the editor', '## 5.', '## 6.', '## 8.', '## 9. Known mistakes', '## 10.']) {
           expect(text).toContain(step);
@@ -36,7 +37,7 @@ describe('get_setup_guide content, for every framework and editor', () => {
         // its published types. This is what makes the package-name rewrite safe.
         const code = codeBlocks(text).map((b) => b.code).join('\n');
         if (editor !== 'both') {
-          expect(code).not.toContain('@layermetry/media-editor');
+          // The universal package mounts only the chosen editor.
           const otherTag = editor === 'image' ? 'media-editor-video' : 'media-editor-image';
           expect(code).not.toContain(`<${otherTag}`);
         }
@@ -45,6 +46,55 @@ describe('get_setup_guide content, for every framework and editor', () => {
       });
     }
   }
+
+  it('a single-editor package, when asked for, replaces the default everywhere in the code', async () => {
+    for (const editor of ['video', 'image'] as const) {
+      const single = EDITOR_PACKAGES[editor];
+      const guide = await buildSetupGuide(store, 'react-19', editor, single.name as '@layermetry/video-editor' | '@layermetry/image-editor');
+      expect(guide.refused).toBeFalsy();
+      expect(guide.text).toContain(`npm install ${single.name}`);
+      expect(guide.text).toContain('This guide uses the package you chose');
+      const code = codeBlocks(guide.text).map((b) => b.code).join('\n');
+      expect(code).not.toContain('@layermetry/media-editor');
+      expect(missingExports(layermetryImports(guide.text))).toEqual([]);
+    }
+  });
+
+  it('a package that does not hold the editor is refused with the way out', async () => {
+    const wrong = await buildSetupGuide(store, 'react-19', 'video', '@layermetry/image-editor');
+    expect(wrong.refused).toBe(true);
+    expect(wrong.text).toContain('holds only the image editor');
+    expect(wrong.text).toContain(DEFAULT_PACKAGE);
+    const both = await buildSetupGuide(store, 'vue', 'both', '@layermetry/video-editor');
+    expect(both.refused).toBe(true);
+  });
+
+  it('every guide explains the package choice and says to keep a package that is already installed', async () => {
+    const guide = await buildSetupGuide(store, 'react-19', 'video');
+    expect(guide.text).toContain('Which package:');
+    expect(guide.text).toContain('@layermetry/video-editor or @layermetry/image-editor');
+    expect(guide.text).toContain('If it already lists one of these three packages, keep that package');
+    expect(guide.text).toContain('with only the video editor mounted');
+  });
+
+  it('Vite stacks get the Node.js version note, other stacks do not', async () => {
+    for (const framework of FRAMEWORKS) {
+      const guide = await buildSetupGuide(store, framework, 'video');
+      expect(guide.text.includes('Cannot find native binding')).toBe(VITE_FRAMEWORKS.includes(framework));
+    }
+  });
+
+  it('shows how to load the editor only when it opens, except where the guide already does', async () => {
+    const react = await buildSetupGuide(store, 'react-19', 'video');
+    expect(react.text).toContain('### Load the editor only when it opens');
+    expect(react.text).toContain("import('@layermetry/media-editor/react').then((mod) => ({ default: mod.VideoEditor }))");
+    const js = await buildSetupGuide(store, 'javascript', 'image');
+    expect(js.text).toContain("const { mountImageEditor } = await import('@layermetry/media-editor');");
+    for (const framework of ['nextjs', 'angular'] as const) {
+      const guide = await buildSetupGuide(store, framework, 'video');
+      expect(guide.text).not.toContain('### Load the editor only when it opens');
+    }
+  });
 
   it('the import check can fail: it catches a name the package does not export', () => {
     // Without this, a check that never finds anything would look like a pass.

@@ -306,7 +306,7 @@ describe('the built binary (finding 13, and finding 10)', () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toContain('get_setup_guide');
     const text = textOf(await client.callTool({ name: 'get_setup_guide', arguments: { framework: 'vue', editor: 'image' } }));
-    expect(text).toContain('npm install @layermetry/image-editor');
+    expect(text).toContain('npm install @layermetry/media-editor');
     await client.close();
   });
 

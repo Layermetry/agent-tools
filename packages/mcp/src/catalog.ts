@@ -184,6 +184,46 @@ export const EDITOR_PACKAGES: Record<EditorChoice, EditorPackage> = {
 /** The package name the docs pages use in all of their examples. */
 export const DOCS_EXAMPLE_PACKAGE = '@layermetry/media-editor';
 
+/** The three editor packages. An app installs exactly one of them. */
+export const PACKAGE_NAMES = ['@layermetry/media-editor', '@layermetry/video-editor', '@layermetry/image-editor'] as const;
+export type PackageName = (typeof PACKAGE_NAMES)[number];
+
+/**
+ * The package a guide uses when the app has none yet: the universal package, with both
+ * editors. It is the package of the docs, the quickstarts and the starters, so every
+ * place a developer meets gives the same install command. The single-editor packages
+ * stay available as a choice (a smaller download when the app needs only one editor).
+ */
+export const DEFAULT_PACKAGE: PackageName = '@layermetry/media-editor';
+
+/**
+ * What one package offers for one editor choice. The universal package used for one
+ * editor shows only that editor's component, tag and mount function, so a video guide
+ * never mounts the image editor. Returns null when the package does not hold the
+ * editor (for example @layermetry/image-editor for the video editor).
+ */
+export function editorPackage(editor: EditorChoice, packageName: PackageName = DEFAULT_PACKAGE): EditorPackage | null {
+  if (packageName === '@layermetry/media-editor') {
+    const all = EDITOR_PACKAGES.both;
+    if (editor === 'both') return all;
+    const i = all.editors.indexOf(editor);
+    return {
+      name: all.name,
+      editors: [editor],
+      reactImport: all.reactImport,
+      components: [all.components[i]],
+      mountFunctions: [all.mountFunctions[i]],
+      tags: [all.tags[i]],
+    };
+  }
+  if (editor === 'both') return null;
+  const single = EDITOR_PACKAGES[editor];
+  return single.name === packageName ? single : null;
+}
+
+/** Frameworks whose apps are usually built with Vite, which needs a recent Node.js. */
+export const VITE_FRAMEWORKS: readonly Framework[] = ['react-19', 'react-18', 'vue', 'svelte'];
+
 export interface Addon {
   name: string;
   summary: string;

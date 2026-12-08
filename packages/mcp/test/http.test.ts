@@ -22,7 +22,7 @@ describe('hosted endpoint (Streamable HTTP, no sessions)', () => {
     const { tools } = await client.listTools();
     expect(tools).toHaveLength(6);
     const text = textOf(await client.callTool({ name: 'get_setup_guide', arguments: { framework: 'svelte', editor: 'image' } }));
-    expect(text).toContain('npm install @layermetry/image-editor');
+    expect(text).toContain('npm install @layermetry/media-editor');
     await client.close();
   });
 

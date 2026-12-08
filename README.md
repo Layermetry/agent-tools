@@ -97,6 +97,9 @@ url = "https://mcp.layermetry.com/mcp"
 
 `codex mcp list` shows the entry. Inside a Codex session, `/mcp` shows the six tools.
 
+The `Auth` column of `codex mcp list` says `Unsupported`. That is expected: the server needs
+no login, so there is nothing to sign in to. It does not mean that the connection failed.
+
 ### Cursor
 
 Add the server to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one
@@ -130,7 +133,7 @@ plans. In a Team or Enterprise organisation, an owner may have to add it first.
 | Tool | What it returns |
 | --- | --- |
 | `list_options` | The frameworks for each editor, the packages, the add-ons, the starter apps and the features, each with its docs link. |
-| `get_setup_guide(framework, editor)` | The main tool. For one framework and one editor (`image`, `video` or `both`): the package and install command, the starter command if one exists, the licence-key step, the mount code, container sizing, server-rendering rules, cleanup, optional AI endpoint wiring, the known mistakes and the docs links. |
+| `get_setup_guide(framework, editor, package?)` | The main tool. For one framework and one editor (`image`, `video` or `both`): the package and install command (by default `@layermetry/media-editor`, with both editors; `package` chooses `@layermetry/video-editor` or `@layermetry/image-editor`, or keeps the package the app already has), the starter command if one exists, the licence-key step, the mount code, container sizing, server-rendering rules, cleanup, optional AI endpoint wiring, the known mistakes and the docs links. |
 | `get_feature_guide(feature, editor, framework?, package?)` | One feature for one editor (`image` or `video`): theming, custom actions, AI endpoint, asset storage, templates, export, captions, headless mode, the agent tool API, localisation, print export, and a few more. Uses framework examples where the docs provide them. |
 | `search_docs(query, editor?)` | The docs sections that best match the words, each with the `read_doc` call that returns it. |
 | `read_doc(path, section?, full?, offset?)` | One docs page, or one section of it, as Markdown. A long page returns its list of sections. `full: true` returns the exact text in parts of up to 40,000 characters, and each part names the `offset` of the next one. |

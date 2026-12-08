@@ -5,8 +5,8 @@
 // custom element to lazy loading for either editor or both in one component.
 
 import {
+  DEFAULT_PACKAGE,
   DOCS_EXAMPLE_PACKAGE,
-  EDITOR_PACKAGES,
   FRAMEWORK_INFO,
   LAUNCH_CSP,
   LICENSE_FACTS,
@@ -14,9 +14,13 @@ import {
   frameworkDocsPath,
   frameworkDocsUrl,
   startersFor,
+  VITE_FRAMEWORKS,
+  editorPackage,
   type DocsEditor,
   type EditorChoice,
+  type EditorPackage,
   type Framework,
+  type PackageName,
 } from './catalog.js';
 import { angularUsage } from './angular-setup.js';
 import type { DocsStore, PageResult } from './docs-store.js';
@@ -168,12 +172,11 @@ function fenceLanguage(info: string): string {
   return info.split(/\s+/)[0] || 'text';
 }
 
-function knownMistakes(framework: Framework, editor: EditorChoice): string[] {
-  const pkg = EDITOR_PACKAGES[editor];
+function knownMistakes(framework: Framework, pkg: EditorPackage): string[] {
   const tag = pkg.tags.map((t) => `<${t}>`).join(' or ');
   const mistakes: string[] = [
     'A container with no height. The editor fills its box, so a box of 0 px shows nothing, and the console stays empty. Give the box a real height, for example `position: fixed; inset: 0` or `height: 80vh`. (Docs: Troubleshooting, "Blank editor".)',
-    `Installing more than one of @layermetry/media-editor, @layermetry/image-editor and @layermetry/video-editor in one app. They register the same tag names, so two on one page conflict. This guide uses ${pkg.name}. (Package README.)`,
+    `Installing more than one of @layermetry/media-editor, @layermetry/image-editor and @layermetry/video-editor in one app. They register the same tag names, so two on one page conflict. Check package.json before you install. This guide uses ${pkg.name}. (Package README.)`,
     'No licence key, or a development key on a host that is not local. The editor then shows "License Validation Failed" with one sentence that gives the reason. (Docs: License keys.)',
     "Using the old AI option names proxyUrl or aiProxyUrl. The editor no longer reads them, so AI stays switched off. Use ai={{ endpointUrl: '/api/ai' }}. (Docs: Options, AI.)",
     'Putting an AI vendor key in browser code, or in a VITE_ or NEXT_PUBLIC_ variable. Those are copied into the page. The key belongs on your server, behind your AI endpoint.',
@@ -262,11 +265,76 @@ export interface SetupGuide {
   text: string;
   /** The docs pages the answer was built from. */
   sources: string[];
+  /** True when the package cannot hold the chosen editor, and the text says why. */
+  refused?: boolean;
 }
 
-export async function buildSetupGuide(store: DocsStore, framework: Framework, editor: EditorChoice): Promise<SetupGuide> {
+/** The "which package" paragraph of step 1, the same for every stack. */
+function packageChoice(editor: EditorChoice, pkg: EditorPackage, chosen: boolean): string {
+  const lines = [
+    'Which package:',
+    `- ${DEFAULT_PACKAGE}: both editors in one package. This is the default, and the package that the docs, the quickstarts and the starter apps use.`,
+    '- @layermetry/video-editor or @layermetry/image-editor: one editor only, a smaller download. Choose one of these only when the app will never need the other editor. Then call get_setup_guide again with `package` set to it.',
+    '- First read package.json. If it already lists one of these three packages, keep that package and pass it as `package`. Never install a second one: they register the same tag names, so two in one app conflict.',
+    '',
+    `${chosen ? 'This guide uses the package you chose' : 'This guide uses the default'}: ${pkg.name}${pkg.name === DEFAULT_PACKAGE && editor !== 'both' ? `, with only the ${editor} editor mounted` : ''}.`,
+  ];
+  return lines.join('\n');
+}
+
+/** Loading the editor only when it opens, so the first page of the app stays small. */
+function loadOnOpen(framework: Framework, pkg: EditorPackage): string | null {
   const info = FRAMEWORK_INFO[framework];
-  const pkg = EDITOR_PACKAGES[editor];
+  // Next.js already loads the editor with next/dynamic, and the Angular guide already
+  // imports the package when the editor opens.
+  if (framework === 'nextjs' || framework === 'angular') return null;
+  const why =
+    'The editor is about 2 MB of JavaScript, compressed. Imported normally, it is part of the first download of the page. Loaded as below, it downloads only when the user opens the editor, so the rest of the app starts fast (in a new Vite React app, the first download went from about 2,140 kB to 70 kB, compressed). Vite still prints "Some chunks are larger than 500 kB" for the editor\'s own file. That is expected.';
+  if (info.route === 'react-component') {
+    const component = pkg.components[0];
+    return [
+      '### Load the editor only when it opens', '', why, '',
+      '```tsx',
+      "import { lazy, Suspense } from 'react';",
+      '',
+      `const ${component} = lazy(() =>`,
+      `  import('${pkg.reactImport}').then((mod) => ({ default: mod.${component} })),`,
+      ');',
+      '',
+      '// Render it only while the editor is open:',
+      '// <Suspense fallback={null}>{open && <' + component + ' licenseKey={licenseKey} onExport={handleExport} onClose={() => setOpen(false)} />}</Suspense>',
+      '```',
+    ].join('\n');
+  }
+  const mount = pkg.mountFunctions[0];
+  return [
+    '### Load the editor only when it opens', '', why, '',
+    '```js',
+    'async function openEditor(container) {',
+    `  const { ${mount} } = await import('${pkg.name}');`,
+    `  return ${mount}(container, { licenseKey, onExport: handleExport });`,
+    '}',
+    '```',
+  ].join('\n');
+}
+
+export async function buildSetupGuide(
+  store: DocsStore,
+  framework: Framework,
+  editor: EditorChoice,
+  packageName?: PackageName,
+): Promise<SetupGuide> {
+  const info = FRAMEWORK_INFO[framework];
+  const resolved = editorPackage(editor, packageName ?? DEFAULT_PACKAGE);
+  if (!resolved) {
+    const holds = packageName === '@layermetry/video-editor' ? 'the video editor' : 'the image editor';
+    return {
+      text: `${packageName} holds only ${holds}, so it cannot give the ${editor === 'both' ? 'image and video editors' : `${editor} editor`}. Call get_setup_guide again with package "${DEFAULT_PACKAGE}" (both editors), or with the package for that editor alone.`,
+      sources: [],
+      refused: true,
+    };
+  }
+  const pkg = resolved;
   const editors: DocsEditor[] = editor === 'both' ? ['video', 'image'] : [editor];
   const pages = await Promise.all(editors.map((e) => loadStackPage(store, e, framework, pkg.name)));
   const main = pages[0];
@@ -290,10 +358,13 @@ export async function buildSetupGuide(store: DocsStore, framework: Framework, ed
 
   // 1. Package
   out.push('## 1. Install the package', '');
-  out.push(
-    `${pkg.name} contains ${editor === 'both' ? 'both editors' : `only the ${editor} editor`}. The docs pages write their examples with the universal package ${DOCS_EXAMPLE_PACKAGE}, which has the same API. The code below uses ${pkg.name}. Install only one of the three editor packages.`,
-  );
-  out.push('');
+  out.push(packageChoice(editor, pkg, packageName !== undefined), '');
+  if (pkg.name !== DOCS_EXAMPLE_PACKAGE) {
+    out.push(
+      `The docs pages write their examples with the universal package ${DOCS_EXAMPLE_PACKAGE}, which has the same API. The code below uses ${pkg.name}.`,
+      '',
+    );
+  }
   // The docs' own Installation section has the install command, and for some stacks
   // a build setting as well (Vue's custom-element rule, for example). Its heading is
   // dropped because this step already has one.
@@ -302,6 +373,12 @@ export async function buildSetupGuide(store: DocsStore, framework: Framework, ed
   else out.push('```bash', `npm install ${pkg.name}`, '```', '');
   const requirements = section(main, ['Requirements'], BUDGET.stackSection);
   if (requirements) out.push(demote(requirements, 1), '');
+  if (VITE_FRAMEWORKS.includes(framework)) {
+    out.push(
+      'Node.js: current Vite versions (7 and later) need Node.js 20.19 or later, or 22.12 or later. On an older Node.js, `npm run build` can stop with "Cannot find native binding". Check with `node --version` before you build.',
+      '',
+    );
+  }
 
   // 2. Starter
   out.push('## 2. Starter app (only for a new app)', '', starterStep(framework, editor), '');
@@ -365,6 +442,8 @@ export async function buildSetupGuide(store: DocsStore, framework: Framework, ed
       '',
     );
   }
+  const lazyPart = loadOnOpen(framework, pkg);
+  if (lazyPart) out.push(lazyPart, '');
 
   // 7. Export
   const exportText = section(main, ['Handling the export'], BUDGET.export);
@@ -396,7 +475,7 @@ export async function buildSetupGuide(store: DocsStore, framework: Framework, ed
 
   // 9. Mistakes
   out.push('## 9. Known mistakes', '');
-  for (const mistake of knownMistakes(framework, editor)) out.push(`- ${mistake}`);
+  for (const mistake of knownMistakes(framework, pkg)) out.push(`- ${mistake}`);
   out.push('');
   const trouble = section(main, ['Troubleshooting'], BUDGET.troubleshooting);
   if (trouble) out.push(demote(trouble, 1), '');

@@ -6,8 +6,8 @@
 // say how to read anything that was left out.
 
 import {
+  DEFAULT_PACKAGE,
   DOCS_EXAMPLE_PACKAGE,
-  EDITOR_PACKAGES,
   FEATURE_INFO,
   FRAMEWORK_INFO,
   docsUrl,
@@ -79,7 +79,7 @@ export async function buildFeatureGuide(
   feature: Feature,
   editor: DocsEditor,
   framework?: Framework,
-  /** The editor package the app uses. Defaults to the single-editor package. */
+  /** The editor package the app uses. Defaults to the universal package, as get_setup_guide does. */
   packageName?: string,
 ): Promise<FeatureGuide> {
   const info = FEATURE_INFO[feature];
@@ -91,7 +91,7 @@ export async function buildFeatureGuide(
       refused: true,
     };
   }
-  const pkg = { name: packageName ?? EDITOR_PACKAGES[editor].name };
+  const pkg = { name: packageName ?? DEFAULT_PACKAGE };
   const sources: FeatureGuide['sources'] = [];
   const out: string[] = [`# ${info.title}: ${editor} editor${framework ? `, ${FRAMEWORK_INFO[framework].label}` : ''}`, '', info.summary, ''];
 

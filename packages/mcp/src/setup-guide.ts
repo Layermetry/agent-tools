@@ -228,18 +228,34 @@ function knownMistakes(framework: Framework, pkg: EditorPackage): string[] {
 function licenseStep(framework: Framework, editor: EditorChoice): string {
   const lines = [...LICENSE_FACTS.map((f) => `- ${f}`)];
   const starter = startersFor(framework, editor)[0];
+  let envName: string | undefined;
   if (framework === 'nextjs') {
+    envName = 'NEXT_PUBLIC_LAYERMETRY_LICENSE_KEY';
     lines.push(
       '- In Next.js, the starters read the key from `NEXT_PUBLIC_LAYERMETRY_LICENSE_KEY` with `process.env.NEXT_PUBLIC_LAYERMETRY_LICENSE_KEY`. The NEXT_PUBLIC_ prefix makes Next.js copy the value into the browser code, which is fine for this key.',
     );
   } else if (starter?.envName === 'VITE_LAYERMETRY_LICENSE_KEY' || ['react-19', 'react-18', 'vue', 'svelte'].includes(framework)) {
+    envName = 'VITE_LAYERMETRY_LICENSE_KEY';
     lines.push(
       '- In a Vite app, the starters read the key from `VITE_LAYERMETRY_LICENSE_KEY` with `import.meta.env.VITE_LAYERMETRY_LICENSE_KEY`.',
     );
   }
   lines.push(
-    '- Assistant: do not read .env files and do not make up a key. Reference the variable, and tell the developer which file to put the key in. Without a key the editor shows "License Validation Failed", which still proves that it mounted.',
+    '- Assistant: do not read an existing .env file, do not make up a key, and do not ask for the key in the chat. Without a key the editor shows "License Validation Failed", which still proves that it mounted.',
   );
+  if (envName) {
+    // The developer pastes the key into a file. A new user does not know which file, or that it does
+    // not exist yet, so the assistant offers to make it.
+    const ignoreRule = framework === 'nextjs' ? '`.env*` in a new Next.js app' : '`*.local` in a new Vite app';
+    lines.push(
+      '- Assistant: when the editor code is in place, ask the developer: "Shall I create `.env.local`, so you can paste your licence key into it?" If you cannot ask, do not create it. Give the steps below instead.',
+      `  - If they say yes and the file does not exist: create \`.env.local\` in the app's own folder (the one with package.json), holding only the line \`${envName}=\`. Check that .gitignore covers it (${ignoreRule}), so the key is not committed. Offer to open the file.`,
+      `  - If \`.env.local\` already exists: do not open it, read it or replace it. Give the developer the line \`${envName}=\` to add.`,
+      '  - Then tell the developer: the full path of the file, where to get the key, to paste it directly after the equals sign and save, and to restart the dev server if the page does not change.',
+    );
+  } else {
+    lines.push('- Assistant: tell the developer exactly which file and line to put the key in.');
+  }
   return lines.join('\n');
 }
 

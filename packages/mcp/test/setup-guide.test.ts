@@ -117,6 +117,34 @@ describe('get_setup_guide content, for every framework and editor', () => {
     }
   });
 
+  it('the guide offers to create .env.local where the key comes from an environment variable', async () => {
+    const names = {
+      'react-19': 'VITE_LAYERMETRY_LICENSE_KEY',
+      'react-18': 'VITE_LAYERMETRY_LICENSE_KEY',
+      vue: 'VITE_LAYERMETRY_LICENSE_KEY',
+      svelte: 'VITE_LAYERMETRY_LICENSE_KEY',
+      nextjs: 'NEXT_PUBLIC_LAYERMETRY_LICENSE_KEY',
+    } as const;
+    for (const [framework, name] of Object.entries(names) as [keyof typeof names, string][]) {
+      for (const editor of EDITORS) {
+        const { text } = await buildSetupGuide(store, framework, editor);
+        expect(text).toContain('Shall I create `.env.local`');
+        expect(text).toContain(`holding only the line \`${name}=\``);
+        // A file that is already there may hold other secrets.
+        expect(text).toContain('do not open it, read it or replace it');
+        expect(text).toContain('do not ask for the key in the chat');
+      }
+    }
+  });
+
+  it('a framework without a key variable gets no .env.local offer', async () => {
+    for (const framework of ['angular', 'rails', 'laravel', 'blazor'] as const) {
+      const { text } = await buildSetupGuide(store, framework, 'video');
+      expect(text).not.toContain('.env.local');
+      expect(text).toContain('which file and line to put the key in');
+    }
+  });
+
   it('Vue guides keep the custom element rule', async () => {
     const { text } = await buildSetupGuide(store, 'vue', 'video');
     expect(text).toContain('isCustomElement');

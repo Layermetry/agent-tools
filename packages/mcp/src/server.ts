@@ -494,10 +494,10 @@ export function createLayermetryMcpServer(options: LayermetryMcpOptions = {}): M
         'Steps:',
         '1. Call the layermetry tool get_setup_guide with the framework and the editor.',
         '2. Install the package it names, and add the mount code to the project, adapted to the existing app structure. Always pass onExport: the types mark it optional, but without it the export panel has no Save & Exit, and the file never reaches the app. Do not invent props: check with get_types when unsure.',
-        '3. Use the licence-key environment variable the guide names. Do not read .env files and do not invent a key.',
+        '3. Use the licence-key environment variable the guide names. Do not read an existing .env file and do not invent a key.',
         '4. Give the editor container a real height.',
         '5. Run the build, start the dev server, and check that the editor is on the page.',
-        '6. Tell the developer what you changed, and where to put the licence key.',
+        '6. Tell the developer what you changed. Then help with the licence key as the guide describes: where the guide names an environment variable, offer to create .env.local so the developer can paste the key into it.',
       );
       return { messages: [{ role: 'user', content: { type: 'text', text: lines.join('\n') } }] };
     },

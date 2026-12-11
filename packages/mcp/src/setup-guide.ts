@@ -23,6 +23,7 @@ import {
   type PackageName,
 } from './catalog.js';
 import { angularUsage } from './angular-setup.js';
+import { stickerCollection } from './sticker-collection.js';
 import type { DocsStore, PageResult } from './docs-store.js';
 import { codeBlocks, compact, findSection, introOf, parseHeadings, rewritePackage } from './markdown.js';
 
@@ -225,38 +226,55 @@ function knownMistakes(framework: Framework, pkg: EditorPackage): string[] {
   return mistakes;
 }
 
+/** The environment variable that holds the key, or undefined where the stack has none. */
+function licenseEnvName(framework: Framework, editor: EditorChoice): string | undefined {
+  if (framework === 'nextjs') return 'NEXT_PUBLIC_LAYERMETRY_LICENSE_KEY';
+  const starter = startersFor(framework, editor)[0];
+  if (starter?.envName === 'VITE_LAYERMETRY_LICENSE_KEY' || ['react-19', 'react-18', 'vue', 'svelte'].includes(framework)) {
+    return 'VITE_LAYERMETRY_LICENSE_KEY';
+  }
+  return undefined;
+}
+
 function licenseStep(framework: Framework, editor: EditorChoice): string {
   const lines = [...LICENSE_FACTS.map((f) => `- ${f}`)];
-  const starter = startersFor(framework, editor)[0];
-  let envName: string | undefined;
+  const envName = licenseEnvName(framework, editor);
   if (framework === 'nextjs') {
-    envName = 'NEXT_PUBLIC_LAYERMETRY_LICENSE_KEY';
     lines.push(
-      '- In Next.js, the starters read the key from `NEXT_PUBLIC_LAYERMETRY_LICENSE_KEY` with `process.env.NEXT_PUBLIC_LAYERMETRY_LICENSE_KEY`. The NEXT_PUBLIC_ prefix makes Next.js copy the value into the browser code, which is fine for this key.',
+      `- In Next.js, the starters read the key from \`${envName}\` with \`process.env.${envName}\`. The NEXT_PUBLIC_ prefix makes Next.js copy the value into the browser code, which is fine for this key.`,
     );
-  } else if (starter?.envName === 'VITE_LAYERMETRY_LICENSE_KEY' || ['react-19', 'react-18', 'vue', 'svelte'].includes(framework)) {
-    envName = 'VITE_LAYERMETRY_LICENSE_KEY';
-    lines.push(
-      '- In a Vite app, the starters read the key from `VITE_LAYERMETRY_LICENSE_KEY` with `import.meta.env.VITE_LAYERMETRY_LICENSE_KEY`.',
-    );
+  } else if (envName) {
+    lines.push(`- In a Vite app, the starters read the key from \`${envName}\` with \`import.meta.env.${envName}\`.`);
   }
   lines.push(
     '- Assistant: do not read an existing .env file, do not make up a key, and do not ask for the key in the chat. Without a key the editor shows "License Validation Failed", which still proves that it mounted.',
+    envName
+      ? '- Assistant: step 11 says how to finish. Your last message must ask the developer about `.env.local`.'
+      : '- Assistant: tell the developer exactly which file and line to put the key in.',
   );
-  if (envName) {
-    // The developer pastes the key into a file. A new user does not know which file, or that it does
-    // not exist yet, so the assistant offers to make it.
-    const ignoreRule = framework === 'nextjs' ? '`.env*` in a new Next.js app' : '`*.local` in a new Vite app';
-    lines.push(
-      '- Assistant: when the editor code is in place, ask the developer: "Shall I create `.env.local`, so you can paste your licence key into it?" If you cannot ask, do not create it. Give the steps below instead.',
-      `  - If they say yes and the file does not exist: create \`.env.local\` in the app's own folder (the one with package.json), holding only the line \`${envName}=\`. Check that .gitignore covers it (${ignoreRule}), so the key is not committed. Offer to open the file.`,
-      `  - If \`.env.local\` already exists: do not open it, read it or replace it. Give the developer the line \`${envName}=\` to add.`,
-      '  - Then tell the developer: the full path of the file, where to get the key, to paste it directly after the equals sign and save, and to restart the dev server if the page does not change.',
-    );
-  } else {
-    lines.push('- Assistant: tell the developer exactly which file and line to put the key in.');
-  }
   return lines.join('\n');
+}
+
+/**
+ * How the assistant ends its work. It is the last step because an instruction in the middle of the
+ * guide was read and then forgotten: Codex told the developer to add the key to a file that did not
+ * exist (11 December 2026).
+ */
+function finishStep(framework: Framework, editor: EditorChoice): string | null {
+  const envName = licenseEnvName(framework, editor);
+  if (!envName) return null;
+  const ignoreRule = framework === 'nextjs' ? '`.env*` in a new Next.js app' : '`*.local` in a new Vite app';
+  return [
+    'Check whether the file `.env.local` exists in the app\'s own folder (the one with package.json). Do not open it.',
+    '',
+    'If it does not exist, the LAST line of your final message must be this question. Do not replace it with instructions:',
+    '',
+    '> Shall I create `.env.local`, so you can paste your licence key into it?',
+    '',
+    `If the developer says yes: create the file, holding only the line \`${envName}=\`. Check that .gitignore covers it (${ignoreRule}), so the key is not committed. Try to open the file for them. Then tell them its full path, where to get the key, to paste the key directly after the equals sign and save, and to restart the dev server if the page does not change.`,
+    '',
+    `If \`.env.local\` already exists: do not read it or replace it. Give the developer the line \`${envName}=\` to add, and where to get the key.`,
+  ].join('\n');
 }
 
 function starterStep(framework: Framework, editor: EditorChoice): string {
@@ -429,6 +447,8 @@ export async function buildSetupGuide(
     if (text) out.push(demote(text, 1), '');
   }
 
+  out.push(stickerCollection(framework, pkg), '');
+
   // 5. Size
   out.push('## 5. Give the container a real size', '');
   const layout = findSection(main.markdown, ['Configuration', 'Layout and sizing']);
@@ -516,6 +536,11 @@ export async function buildSetupGuide(
   out.push(
     `- For one option or feature: get_feature_guide. For a prop's exact type: get_types (for example "${editor === 'image' ? 'ImageEditorProps' : 'VideoEditorProps'}").`,
   );
+  out.push('');
+
+  // 11. Finish. Last in the guide on purpose: see finishStep.
+  const finish = finishStep(framework, editor);
+  if (finish) out.push('## 11. Finish: ask about the licence key', '', finish);
 
   return {
     text: out.join('\n').replace(/\n{3,}/g, '\n\n').trim(),

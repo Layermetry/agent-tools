@@ -497,7 +497,7 @@ export function createLayermetryMcpServer(options: LayermetryMcpOptions = {}): M
         '3. Use the licence-key environment variable the guide names. Do not read an existing .env file and do not invent a key.',
         '4. Give the editor container a real height.',
         '5. Run the build, start the dev server, and check that the editor is on the page.',
-        '6. Tell the developer what you changed. Then help with the licence key as the guide describes: where the guide names an environment variable, offer to create .env.local so the developer can paste the key into it.',
+        '6. Tell the developer what you changed. If the guide has a last step about the licence key, end your message with the question it gives. Otherwise say which file to put the key in.',
       );
       return { messages: [{ role: 'user', content: { type: 'text', text: lines.join('\n') } }] };
     },

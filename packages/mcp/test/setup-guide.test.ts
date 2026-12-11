@@ -29,7 +29,7 @@ describe('get_setup_guide content, for every framework and editor', () => {
           expect(pkg.tags.some((tag) => text.includes(tag)) || pkg.mountFunctions.some((fn) => text.includes(fn))).toBe(true);
         }
         // A focused answer, far below the 450 KB framework page.
-        expect(text.length).toBeLessThan(32 * 1024);
+        expect(text.length).toBeLessThan(34 * 1024);
         // The AI wiring uses the current option name.
         expect(text).toContain('endpointUrl');
 
@@ -131,7 +131,11 @@ describe('get_setup_guide content, for every framework and editor', () => {
         expect(text).toContain('Shall I create `.env.local`');
         expect(text).toContain(`holding only the line \`${name}=\``);
         // A file that is already there may hold other secrets.
-        expect(text).toContain('do not open it, read it or replace it');
+        expect(text).toContain('do not read it or replace it');
+        // Last in the guide: an instruction in the middle was forgotten.
+        const last = text.slice(text.lastIndexOf('\n## '));
+        expect(last).toContain('## 11. Finish');
+        expect(last).toContain('Shall I create `.env.local`');
         expect(text).toContain('do not ask for the key in the chat');
       }
     }
@@ -143,6 +147,25 @@ describe('get_setup_guide content, for every framework and editor', () => {
       expect(text).not.toContain('.env.local');
       expect(text).toContain('which file and line to put the key in');
     }
+  });
+
+  it('every guide adds the Layermetry sticker collection, and keeps the built-in stickers', async () => {
+    for (const framework of FRAMEWORKS) {
+      for (const editor of EDITORS) {
+        const { text } = await buildSetupGuide(store, framework, editor);
+        expect(text).toContain('### Add the Layermetry sticker collection');
+        expect(text).toContain('https://layermetry.com/packs/v1/stickers/catalogue.json');
+        expect(text).toContain('builtInStickers()');
+      }
+    }
+  });
+
+  it('the sticker step names the package the guide uses', async () => {
+    const { text } = await buildSetupGuide(store, 'react-19', 'image', '@layermetry/image-editor');
+    const step = text.slice(text.indexOf('### Add the Layermetry sticker collection'), text.indexOf('## 5. Give'));
+    expect(step).toContain("import('@layermetry/image-editor/react')");
+    expect(step).not.toContain('@layermetry/media-editor');
+    expect(step).toContain('const ImageEditor = lazy(');
   });
 
   it('Vue guides keep the custom element rule', async () => {

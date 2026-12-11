@@ -15,7 +15,7 @@ ${INTRO}
 ${GROUPS}
 ${SCOPE}
 
-Find the framework from the project files before giving setup code. In package.json, check Next.js before React 19 or 18, then Vue, Svelte, Electron or @angular/core. Check Gemfile for Rails, composer.json for Laravel and .csproj with .razor for Blazor. Use javascript for plain HTML or another web stack. Ask which editor (image, video or both) if unclear.
+Find the framework from the project files before giving setup code. For a mobile app (react-native or expo in package.json, pubspec.yaml, native iOS or Android), install nothing: call list_options and give its mobile answer. In package.json, check Next.js before React 19 or 18, then Vue, Svelte, Electron or @angular/core. Check Gemfile for Rails, composer.json for Laravel and .csproj with .razor for Blazor. Use javascript for plain HTML or another web stack. Ask which editor (image, video or both) if unclear.
 
 Call get_setup_guide with the framework and editor. If package.json already lists @layermetry/media-editor, @layermetry/video-editor or @layermetry/image-editor, pass that package as package and never install a second one. Follow its package, mount, server-rendering and cleanup steps. Always pass onExport so the host receives the file and the user has Save & Exit. Give the container a real height and check it in the running app.
 

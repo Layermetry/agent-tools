@@ -40,20 +40,34 @@ export interface FrameworkInfo {
   notes: string[];
 }
 
+/**
+ * Mobile apps. A React Native app's package.json lists "react" too, so without this check it looks
+ * like a React website, and the assistant installs a web editor that cannot run in it.
+ * The wording follows the docs pages frameworks/react-native, flutter, ios and android.
+ */
+export const MOBILE_APP_SIGNS =
+  '"react-native" or "expo" in package.json, a pubspec.yaml, or a native iOS or Android project';
+export const MOBILE_APP_MESSAGE =
+  'Layermetry for mobile apps is not public yet, and it needs a paid licence. React Native is available on request, with the Enterprise plan or as an add-on to the Business plan: https://layermetry.com/contact?plan=enterprise. Flutter, native iOS and native Android are not supported yet. The web editor works in a website, including in a phone browser.';
+/** The line at the top of the guides that a mobile app could be mistaken for. */
+const NOT_A_MOBILE_APP =
+  `Stop if this is a mobile app (${MOBILE_APP_SIGNS}). This guide is for websites only. Install nothing, and tell the developer: "${MOBILE_APP_MESSAGE}"`;
+
 export const FRAMEWORK_INFO: Record<Framework, FrameworkInfo> = {
   'react-19': {
     id: 'react-19',
     label: 'React 19',
     route: 'react-component',
-    detect: 'package.json depends on "react" 19 and not on "next" (for example a Vite app).',
-    notes: [],
+    detect: 'package.json depends on "react" 19, and not on "next", "react-native" or "expo" (for example a Vite app).',
+    notes: [NOT_A_MOBILE_APP],
   },
   'react-18': {
     id: 'react-18',
     label: 'React 18',
     route: 'react-component',
-    detect: 'package.json depends on "react" 18 and not on "next".',
+    detect: 'package.json depends on "react" 18, and not on "next", "react-native" or "expo".',
     notes: [
+      NOT_A_MOBILE_APP,
       'The editor runs on its own copy of React inside the package, so a React 18 app can host it.',
     ],
   },
@@ -86,8 +100,9 @@ export const FRAMEWORK_INFO: Record<Framework, FrameworkInfo> = {
     id: 'javascript',
     label: 'Plain JavaScript',
     route: 'custom-element',
-    detect: 'No supported framework: plain HTML, a static site, or another build tool.',
+    detect: 'No supported framework: plain HTML, a static site, or another build tool. Not a mobile app.',
     notes: [
+      NOT_A_MOBILE_APP,
       'Without a build tool, import the file by its path (node_modules/.../dist/embed.modern.js) in a <script type="module">. A bare package name does not resolve in the browser.',
     ],
   },

@@ -22,6 +22,8 @@ import {
   STARTERS,
   docsUrl,
   frameworkDocsUrl,
+  MOBILE_APP_MESSAGE,
+  MOBILE_APP_SIGNS,
   type DocsEditor,
   type EditorChoice,
   type Feature,
@@ -147,10 +149,10 @@ const ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint
 const frameworkSchema = z
   .enum(FRAMEWORKS, {
     error: () =>
-      `Supported frameworks: ${FRAMEWORKS.join(', ')}. Use "javascript" for a page without one of these frameworks.`,
+      `Supported frameworks: ${FRAMEWORKS.join(', ')}. Use "javascript" for a web page without one of these frameworks. For a mobile app (${MOBILE_APP_SIGNS}), install nothing and tell the developer: "${MOBILE_APP_MESSAGE}"`,
   })
   .describe(
-    'The app\'s framework. react-19 and react-18 are plain React apps (for example Vite). nextjs covers the App Router and the Pages Router. javascript is plain HTML or any other build tool.',
+    'The app\'s framework. react-19 and react-18 are plain React apps (for example Vite). nextjs covers the App Router and the Pages Router. javascript is plain HTML or any other build tool. None of them is for a mobile app such as React Native.',
   );
 
 const editorChoiceSchema = z
@@ -180,6 +182,7 @@ export function listOptionsText(types = new TypesStore()): string {
   }
   out.push('## Frameworks', '');
   out.push('Each framework has a guide for both editors.', '');
+  out.push(`Mobile apps (${MOBILE_APP_SIGNS}): there is no guide. Install nothing, and tell the developer: "${MOBILE_APP_MESSAGE}"`, '');
   out.push('| framework | name | how the editor is placed | how to recognise it | image docs | video docs |');
   out.push('| --- | --- | --- | --- | --- | --- |');
   for (const id of FRAMEWORKS) {
